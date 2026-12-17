@@ -1,6 +1,8 @@
+from lick_headport_teaching import PORT_OUT_OFFSET, park_port
 from sound_functions import cue_generator, sound_device, whitenoise_generator
 
 from village.custom_classes.direct_functions_base import DirectFunctionsBase
+from village.custom_classes.task_base import TaskError
 from village.devices.chip import motor_box1
 from village.devices.head_fixed import head_fixed
 from village.scripts.time_utils import time_utils
@@ -80,13 +82,38 @@ class DirectFunctions(DirectFunctionsBase):
         self._log_lickport(motor_box1.open_angle)
 
     def function9(self):
-        """Move motor to the current lickport_distance (last value from the previous
-        session at trial 1, or the newly stepped value mid-session)."""
+        """Port IN (lickport_distance)
+
+        Moves motor 1 to the current lickport_distance (last value from the
+        previous session at trial 1, or the newly stepped value mid-session).
+        From lick teaching on, the port arriving here is the GO cue.
+        """
         self._move_lickport(round(self.task.settings.lickport_distance))
 
     def function10(self):
         """Move motor to the initial position."""
         self._move_lickport(round(self.task.settings.lickport_start_distance))
+
+    def function13(self):
+        """Port OUT (lickport_distance - offset)
+
+        Moves motor 1 back from the IN position by PORT_OUT_OFFSET degrees
+        (lower angle = further from the animal): the port's resting position
+        at the start of every trial and between fixations.
+        """
+        if PORT_OUT_OFFSET is None:
+            raise TaskError("PORT_OUT_OFFSET is a BLANK (Q10): set it on the rig")
+        out_angle = self.task.settings.lickport_distance - PORT_OUT_OFFSET
+        self._move_lickport(round(out_angle))
+
+    def function14(self):
+        """Park lickport (PARK_ANGLE)
+
+        Moves motor 1 to PARK_ANGLE (FINAL_ANGLE - PORT_OUT_OFFSET), out of
+        reach for every mouse; what every task does in start() and close().
+        The button to use after a new setup, a reboot or a power cut.
+        """
+        park_port(getattr(self.task, "subject", "system"))
 
     def _move_lickport(self, angle):
         motor_box1.move(angle)
