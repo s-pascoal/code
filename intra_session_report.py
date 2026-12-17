@@ -11,11 +11,21 @@ from matplotlib.transforms import blended_transform_factory
 
 from village.custom_classes.session_plot_base import SessionPlotBase
 
-GO_ONSET = 0.5  # s after stimulus onset (STIMULUS_DURATION in the tasks)
-OUTCOME_COLORS = {"correct": "tab:green", "incorrect": "tab:red", "miss": "tab:gray"}
+GO_ONSET = 0.0  # response_latency counts from GO (the port arriving IN)
+OUTCOME_COLORS = {
+    "correct": "tab:green",
+    "incorrect": "tab:red",
+    "miss": "tab:gray",
+    "auto_water": "tab:purple",  # LickHeadportTeaching, left out of accuracy
+}
 SIDE_COLORS = {"left": "tab:blue", "right": "tab:orange"}  # stimulus and licks
 SWITCH_Y = {"off": 0, "on": 1}  # as in online_plot.py
-WATER_STATES = ["STATE_deliver_water_START", "STATE_water_START"]  # valve states
+# valve states
+WATER_STATES = [
+    "STATE_deliver_water_START",
+    "STATE_auto_water_START",
+    "STATE_water_START",
+]
 RASTER_WINDOW = (0.0, 5.0)  # s from stimulus onset shown in the lick raster
 RASTER_BIN = 0.1  # s, bin of the licks/s histogram
 LICK_SIZE = 2.5  # lick marker size
@@ -204,8 +214,8 @@ class IntraSessionReport(SessionPlotBase):
        the licks on each port and the water. Below: licks/s of each port.
     2) Switch: headport switch on / off against session time, as in the
        online plot. When does the animal enter the headport, and for how long?
-    3) Response latency per trial: stimulus onset -> first lick, coloured by
-       outcome. Below the GO line, the animal licked before the GO cue.
+    3) Response latency per trial: GO (the port arriving IN) -> first lick,
+       coloured by outcome. Licks before GO are not counted (see the raster).
        Timeouts are marked at the top. Does the animal respond faster?
     4) Lickport distance per trial (motor 1 angle, higher = closer). Does the
        lickport retract in the expected steps?

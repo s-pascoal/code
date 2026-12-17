@@ -1,5 +1,9 @@
-from village.custom_classes.task_base import BpodEvent, BpodOutput, TaskBase
+from lick_headport_teaching import PORT_OUT_OFFSET, park_port
+
+from village.custom_classes.task_base import BpodEvent, TaskBase, TaskError
 from village.scripts.time_utils import time_utils
+
+HABITUATION_TRIAL = 10  # s: each trial just waits, nothing happens
 
 
 class Habituation(TaskBase):
@@ -10,15 +14,24 @@ class Habituation(TaskBase):
         self.info = """
 Habituation Task
 ----------------------------------------------------------------
-Habituation to the box, no head fixation and no reward. In the first trial the
-lickport advances towards the headport; then every trial just waits 10 s.
+Habituation to the box: no head fixation, no water, no sound, no LED, and
+nothing moves: every trial just waits 10 s. The lickport stays where the last
+session's close() parked it (PARK_ANGLE, out of reach for every mouse). No port
+moves or sounds without water before lick teaching (latent inhibition).
 After one session -> LickHeadportTeaching (see training_protocol.py).
-
-Softcodes (direct_functions):
-8 = advance lickport (motor 1)
 """
 
     def start(self):
+        """Check the port BLANK, park the port and reset the session
+        variables. No required settings."""
+        if PORT_OUT_OFFSET is None:
+            raise TaskError(
+                "PORT_OUT_OFFSET is a BLANK (Q10): set it in lick_headport_teaching.py"
+            )
+        # A no-op when the last session's close() already parked it; moves
+        # the port only after a new setup, a power cut or a manual move.
+        park_port(self.subject)
+
         # Used by gpio_trigger.py, scale_trigger.py and online_plot.py
         self.start_timestamp = time_utils.now_timestamp()
         self.number_of_switches = 0
@@ -32,25 +45,12 @@ Softcodes (direct_functions):
         self.lickport_log = []  # (timestamp, motor 1 angle), direct_functions.py
 
     def create_trial(self):
-
-        advance_softcode = BpodOutput.SoftCode8
-
-
-        if self.current_trial == 1:
-            self.bpod.add_state(
-                state_name="advance_motor",
-                state_timer=1,
-                state_change_conditions={BpodEvent.Tup: "stay"},
-                output_actions=[advance_softcode],
-            )
-
         self.bpod.add_state(
             state_name="stay",
-            state_timer=10,
+            state_timer=HABITUATION_TRIAL,
             state_change_conditions={BpodEvent.Tup: "exit"},
             output_actions=[],
         )
-
 
     def after_trial(self):
         self.register_value("water", 0)
@@ -61,4 +61,4 @@ Softcodes (direct_functions):
         self.register_value("switch_changes", new_changes)
 
     def close(self):
-        pass
+        park_port(self.subject)
